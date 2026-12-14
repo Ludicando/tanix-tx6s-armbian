@@ -9,11 +9,12 @@ Testado em 14/12/2026 na mesma TX6s (Armbian 26.11.6, kernel 6.18.67). Se você 
 
   | Função | Android | Pino |
   |---|---|---|
-  | `bt_rst_n` (BT_REG_ON) | `bt` | **PG19** |
-  | `bt_wake` (device-wake) | `btlpm` | **PG17** |
-  | `bt_hostwake` | `btlpm` | **PG16** |
-  | `wlan_regon` | `wlan` | PG18 (é o `gpio-210` que o Armbian já usa no Wi-Fi: confere) |
-  | `wlan_hostwake` | `wlan` | PG15 |
+  (Nomes de pino do chip: `PG19` = **P**ort **G**, linha 19 — porta G do GPIO, não tem relação com classificação indicativa.)
+  | `bt_rst_n` (BT_REG_ON) | `bt` | `PG19` |
+  | `bt_wake` (device-wake) | `btlpm` | `PG17` |
+  | `bt_hostwake` | `btlpm` | `PG16` |
+  | `wlan_regon` | `wlan` | `PG18` (é o `gpio-210` que o Armbian já usa no Wi-Fi: confere) |
+  | `wlan_hostwake` | `wlan` | `PG15` |
 
   O Android ainda diz `persist.vendor.bluetooth_port = /dev/ttyS1` (UART1), `module_info = broadcom:ap6330`.
 - **Overlay:** `overlay/sun50i-h616-tanix-tx6s-bt.dtso` (`compatible = "brcm,bcm4330-bt"`, `shutdown-gpios = <&pio 6 19 0>`, `device-wakeup-gpios = <&pio 6 17 0>`, `host-wakeup-gpios = <&pio 6 16 0>`). **Escrito a partir do DT do Android, ainda não testado em hardware**; use como ponto de partida e conte se funcionou. Firmware: `/lib/firmware/brcm/BCM4330B1.hcd` (já vem no `armbian-firmware`).
