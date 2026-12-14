@@ -33,3 +33,7 @@ Se existir o nó **`ac200`** (e não `ac300`), e o `eth@05030000` for `phy-mode 
 ## 4. Sem Android (só com Armbian já gravado)
 
 A falha do `end0` descrita no README (`cannot attach to PHY (error: -EINVAL)`) é o sinal. `i2cdetect -y 0` pode mostrar algo em `0x10` depois de ligar o I2C3 (o overlay faz isso).
+
+## Portas USB (TX6s com H616)
+
+Nenhuma é USB 3.0, mesmo a porta lateral azul: o H616 só tem controladores EHCI/OHCI (480 Mbit/s), sem xHCI. Verifique com `lsusb -t` (a coluna final mostra `480M`, nunca `5000M`) e com `dmesg | grep -i xhci` (vazio). Mapa na unidade testada: lateral azul = `5200000.usb`; traseiras empilhadas: de baixo = `5101000.usb`, de cima = `5311000.usb`.
