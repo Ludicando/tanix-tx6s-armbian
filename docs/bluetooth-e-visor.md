@@ -7,9 +7,10 @@ Testado em 14/12/2026 na mesma TX6s (Armbian 26.11.6, kernel 6.18.67). Se você 
 - **Sintoma:** o nó `bluetooth` do DT da base (`serial@5000400`, UART1 com RTS/CTS, `brcm,bcm43438-bt`) deixa o `hci_uart_bcm` adiado para sempre: `setup of GPIO device-wakeup failed: -517` (`deferred probe pending`). O Wi-Fi funciona.
 - **Causa (corrigida em 14/12/2026):** o nó aponta para GPIOs do R_PIO (`PL4/PL5/PL6`), e o driver `sun50i-h616-r-pinctrl` só registra `PL0/PL1` (qualquer pedido de GPIO ali devolve `-EPROBE_DEFER`). Mas o problema não era só o kernel: **os pinos do DT da base estão errados para esta placa**. O DT do **Android original** da caixa (nós `bt`, `btlpm`, `wlan`, lido por ADB em `/sys/firmware/devicetree/base/soc@03000000/`) usa o PIO principal, banco **PG**:
 
+  (Nomes de pino do chip: `PG19` = **P**ort **G**, linha 19 — porta G do GPIO, não tem relação com classificação indicativa.)
+
   | Função | Android | Pino |
   |---|---|---|
-  (Nomes de pino do chip: `PG19` = **P**ort **G**, linha 19 — porta G do GPIO, não tem relação com classificação indicativa.)
   | `bt_rst_n` (BT_REG_ON) | `bt` | `PG19` |
   | `bt_wake` (device-wake) | `btlpm` | `PG17` |
   | `bt_hostwake` | `btlpm` | `PG16` |
