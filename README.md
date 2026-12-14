@@ -65,7 +65,7 @@ O Wi-Fi funciona, mas o Bluetooth não: `hciconfig` não mostra nada e o `dmesg`
 O DT oficial copia para o nó `bluetooth` (UART1, `serial@5000400`) pinos genéricos do **R_PIO** (`PL4/PL5/PL6`). Nesta placa eles não são os do chip, e o driver `sun50i-h616-r-pinctrl` só registra `PL0`/`PL1`, daí o `-517` eterno. Os pinos de verdade estão no DT do Android da própria caixa, no banco **PG** do PIO principal: `BT_REG_ON` = `PG19`, `device-wake` = `PG17`, `host-wake` = `PG16`. Mesmo com os pinos certos faltavam **duas coisas**, descobertas por tentativa:
 
 - **Sem `max-speed`.** Com `max-speed = <1500000>` o reset passa e a troca de velocidade (`0xfc18`) expira (`Failed to set baudrate`). Sem a linha, o driver fica em 115200 e o chip carrega o firmware `brcm/BCM4330B1.hcd`.
-- **Endereço próprio.** O BCM4330 vem com o endereço genérico `43:30:b1:00:00:00`, que o kernel trata como inválido: o `hci0` fica `DOWN RAW` e o `bluetoothctl` não o enxerga. É preciso `local-bd-address` no overlay.
+- **Endereço próprio.** O BCM4330 vem com o endereço genérico `43:30:b1:00:00:00`, que o kernel trata como inválido: o `hci0` fica `DOWN RAW` e o `bluetoothctl` não o enxerga. É preciso dar um endereço: com `local-bd-address` no overlay, **ou** por programa, sem tocar no DT: `sudo btmgmt -i 0 public-addr XX:XX:XX:XX:XX:XX` (o `hci0` passa a `UP RUNNING`; precisa repetir a cada boot, por exemplo num serviço do systemd).
 
 ### Como usar
 
@@ -102,6 +102,8 @@ Na caixa, como root: `sudo ./scripts/visor/instalar-visor.sh`. Ele compila o <ht
 
 ## Outros achados (opcionais)
 
+- **Gravar no eMMC** (e tirar o cartão), com backup do Android antes: [docs/instalar-no-emmc.md](docs/instalar-no-emmc.md).
+- **Android original** (mapa do eMMC, botão de reset, DRM/Widevine): [docs/android-original.md](docs/android-original.md).
 - **MAC de fábrica do cabo** (o da etiqueta/Android): está cru no eMMC; `scripts/mac-original/` o lê de forma opcional e silenciosa. Ver [docs/descoberta.md](docs/descoberta.md).
 - **Portas USB**: todas USB 2.0 (o H616 não tem USB 3), mesmo a azul. Ver [docs/identificar-sua-variante.md](docs/identificar-sua-variante.md).
 
