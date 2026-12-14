@@ -107,7 +107,7 @@ Na caixa, como root: `sudo ./scripts/visor/instalar-visor.sh`. Ele compila o <ht
 
 ## Contribuir de volta
 
-O overlay do cabo já foi enviado ao **Armbian** (o Bluetooth e o visor ficam só aqui por enquanto): PR <https://github.com/armbian/build/pull/11869> (aprovado por um mantenedor; `sunxi-6.18` e `sunxi-7.3`). Notas em [upstream/PR-armbian.md](upstream/PR-armbian.md).
+O overlay do cabo já foi enviado ao **Armbian** (PR de rede abaixo), e a correção do Bluetooth em outro PR (<https://github.com/armbian/build/pull/11880>, aberto em 14/12/2026). O visor fica só aqui, por depender de um módulo de terceiros: PR <https://github.com/armbian/build/pull/11869> (aprovado por um mantenedor; `sunxi-6.18` e `sunxi-7.3`). Notas em [upstream/PR-armbian.md](upstream/PR-armbian.md).
 
 ## Licença
 

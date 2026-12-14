@@ -54,3 +54,8 @@ The AC200 behaves as an external RMII PHY, so EMAC1 keeps `allwinner,sun50i-h616
 **Not tested:** other TX6s revisions (AXP313 uses the AC300 DT already), `edge`/7.x kernels.
 
 (Sign-off com `-s`, nome e e-mail reais do autor do commit.)
+
+
+## Segundo PR: Bluetooth (14/12/2026)
+
+https://github.com/armbian/build/pull/11880 — corrige o nó `bluetooth` do DT da placa (`sun50i-h616-tanix-tx6s.dts`, `sunxi-6.18` e `sunxi-7.3`): `brcm,bcm4330-bt`, pinos `PG17/PG16/PG19` e sem `max-speed`. Antes foi conferido que não havia issue nem PR sobre o assunto. Limitação declarada no PR: o endereço do chip (`btmgmt -i 0 public-addr` ou `local-bd-address`). O `sunxi-7.3` não foi testado em boot e o `tanix-tx6s-axp313` não foi tocado.
