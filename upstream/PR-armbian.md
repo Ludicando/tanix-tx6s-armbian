@@ -1,4 +1,4 @@
-> **Status (14/12/2026): PR aberto em <https://github.com/armbian/build/pull/11869>** (só `sunxi-6.18`, o único kernel testado; `sunxi-7.3` fica para depois de testar).
+> **Status (14/12/2026): PR <https://github.com/armbian/build/pull/11869> aprovado por `igorpecovnik`, checagens verdes, `MERGEABLE`.** Pedido de `EvilOlaf`/`igorpecovnik` atendido: o mesmo overlay também em `sunxi-7.3` (commit `442c3cf`), **sem teste de boot em kernel 7.x**. Se o 7.3 mostrar diferença, comentar no PR.
 
 # Contribuir para o Armbian
 

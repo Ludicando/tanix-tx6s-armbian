@@ -46,9 +46,16 @@ Estão explicadas em [docs/descoberta.md](docs/descoberta.md). Resumo:
 - O PHY **já existe** na base (`rmii_phy`, `ethernet-phy@1`): desligar esse nó desliga o PHY novo.
 - **O clock tem de ser 24 MHz**: período do PWM ≤ 334 ns → fonte de 100 MHz (PHY responde `0x3100` em tudo e fica sem link); > 334 ns → 24 MHz. Por isso `pwm-clock` de 500 ns / 2 MHz + `fixed-factor-clock` ×12.
 
+## Extras desta placa (opcionais)
+
+- **Relógio no visor frontal** (FD650, funciona): `scripts/visor/instalar-visor.sh` (DKMS + systemd). Ver [docs/bluetooth-e-visor.md](docs/bluetooth-e-visor.md).
+- **MAC de fábrica do cabo** (o da etiqueta/Android): está cru no eMMC; `scripts/mac-original/` o lê de forma opcional e silenciosa. Ver [docs/descoberta.md](docs/descoberta.md).
+- **Bluetooth**: overlay novo `overlay/sun50i-h616-tanix-tx6s-bt.dtso`, **ainda não testado**.
+- **Portas USB**: todas USB 2.0 (o H616 não tem USB 3), mesmo a azul. Ver [docs/identificar-sua-variante.md](docs/identificar-sua-variante.md).
+
 ## Contribuir de volta
 
-O destino natural é o **Armbian** (`armbian/build`): ver [upstream/PR-armbian.md](upstream/PR-armbian.md) (texto do pull request pronto, em inglês, e onde o arquivo entra).
+O overlay do cabo já foi enviado ao **Armbian**: PR <https://github.com/armbian/build/pull/11869> (aprovado por um mantenedor; `sunxi-6.18` e `sunxi-7.3`). Notas em [upstream/PR-armbian.md](upstream/PR-armbian.md).
 
 ## Licença
 

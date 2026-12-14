@@ -18,3 +18,7 @@ Pistas de depuração que funcionaram: `dmesg`, o `phy_id` em `/sys/class/mdio_b
 - Kernel `edge`/7.x: testado no `current` 6.18 do Armbian.
 - Gigabit: o AC200 é Fast Ethernet (100 Mbit/s).
 - Bluetooth e IR.
+
+## De onde vem o MAC do cabo (achado em 14/12/2026)
+
+O Android mostra o cabo com o MAC da etiqueta (aqui `AA:BB:CC:DD:EE:FF`), o Armbian usa um gerado (`02:00:...`). Rastreado no backup do eMMC: o MAC está **em texto** num cofre de chaves cru do Allwinner, nos setores 12288+ (~6 MiB, antes da primeira partição; chaves `usid` e `mac`, cada uma duplicada). O U-Boot do Android lê `mac` e passa `mac_addr=${mac}` na linha de comando; o driver `sunxi-addr` aplica. O Wi-Fi não usa isso (o chip tem o endereço dele, igual nos dois sistemas) e o do Bluetooth no Android é aleatório. O U-Boot do Armbian não conhece esse cofre. `scripts/mac-original/` lê o valor (antes de apagar o eMMC) e o grava num `.link` do systemd.

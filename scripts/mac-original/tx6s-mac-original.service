@@ -1,0 +1,13 @@
+[Unit]
+Description=MAC de fábrica da TX6s (opcional; só se o Android ainda estiver no eMMC)
+Before=systemd-networkd.service network-pre.target NetworkManager.service
+Wants=network-pre.target
+After=sys-subsystem-net-devices-end0.device
+
+[Service]
+Type=oneshot
+ExecStart=-/usr/local/sbin/tx6s-mac-original.sh
+SuccessExitStatus=0 1
+
+[Install]
+WantedBy=multi-user.target

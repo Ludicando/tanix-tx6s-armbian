@@ -1,0 +1,29 @@
+// SPDX-License-Identifier: (GPL-2.0+ OR MIT)
+/*
+ * Tanix TX6s (H616, AP6330 = Broadcom BCM4330): Bluetooth na UART1.
+ * *** EXPERIMENTAL: escrito a partir do DT do Android, AINDA NÃO TESTADO em hardware. ***
+ *
+ * O nó "bluetooth" do DT da base copia pinos genéricos do R_PIO (PL4/PL5/PL6), que nesta placa não são
+ * os do chip (e o driver r-pinctrl do kernel só registra PL0/PL1, então o hci_uart_bcm ficava adiado com -517).
+ * O DT do Android original da caixa (nós "bt", "btlpm" e "wlan") usa o PIO principal, banco PG:
+ *   bt_rst_n (BT_REG_ON) = PG19, bt_wake (device-wake) = PG17, bt_hostwake = PG16;  wlan_regon = PG18, wlan_hostwake = PG15
+ * (o wlan_regon PG18 bate com o gpio-210 que o Armbian já usa para o Wi-Fi).
+ */
+
+/dts-v1/;
+/plugin/;
+
+/ {
+	compatible = "tanix,tx6s", "allwinner,sun50i-h616";
+
+	fragment@0 {
+		target-path = "/soc/serial@5000400/bluetooth";
+		__overlay__ {
+			compatible = "brcm,bcm4330-bt";
+			shutdown-gpios = <&pio 6 19 0>;		/* PG19 */
+			device-wakeup-gpios = <&pio 6 17 0>;	/* PG17 */
+			host-wakeup-gpios = <&pio 6 16 0>;	/* PG16 */
+			max-speed = <1500000>;
+		};
+	};
+};

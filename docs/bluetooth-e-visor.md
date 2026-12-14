@@ -1,14 +1,23 @@
-# Bluetooth e visor frontal (visor: FUNCIONA; Bluetooth: não)
+# Bluetooth e visor frontal (visor: FUNCIONA; Bluetooth: overlay novo, não testado)
 
 Testado em 14/12/2026 na mesma TX6s (Armbian 26.11.6, kernel 6.18.67). Se você conseguir fazer algum dos dois funcionar, abra um PR.
 
-## Bluetooth (Wi-Fi/BT AMPAK AP6330, chip Broadcom BCM4330)
+## Bluetooth (Wi-Fi/BT AMPAK AP6330, chip Broadcom BCM4330): overlay NÃO TESTADO ainda
 
-- O DT da placa tem `serial@5000400` (UART1, com RTS/CTS) com um filho `bluetooth` (`brcm,bcm43438-bt`). O driver `hci_uart_bcm` fica adiado para sempre: `setup of GPIO device-wakeup failed: -517` (`deferred probe pending`).
-- **Causa**: os GPIOs do Bluetooth estão no R_PIO (`shutdown`=PL4, `host-wakeup`=PL5, `device-wakeup`=PL6), mas o driver `sun50i-h616-r-pinctrl` deste kernel só registra **PL0 e PL1** (`/sys/kernel/debug/pinctrl/7022000.pinctrl/pins` mostra `registered pins: 2`). Qualquer pedido de GPIO nesse chip devolve `-EPROBE_DEFER` (`gpioget -c gpiochip1 5` falha com erro 517).
-- Tentativa de contornar: overlay que desativa o filho `bluetooth` (a `/dev/ttyS1` aparece), ligar PL4 escrevendo no registrador do R_PIO (`0x07022000`, CFG0 em `+0x0`, DATA em `+0x10`) por `/dev/mem` e `btattach -B /dev/ttyS1 -P bcm -S 115200`. O `hci0` aparece mas o chip não responde (`command 0xfc18 tx timeout`, `Reset failed (-110)`): as escritas no R_PIO **não pegaram** (CFG0 continua `0x22`), mesmo com acesso de 32 bits.
-- Caminhos possíveis: (1) corrigir o `pinctrl-sun50i-h616-r.c` para declarar PL2..PL12 (e depois conferir no Android quais pinos o BT usa de verdade: o DT da base é genérico, `bcm43438` não é o chip desta placa); (2) descobrir se o R_PIO é protegido para escrita não segura nesse SoC.
-- Firmware: `/lib/firmware/brcm/BCM4330B1.hcd` já vem no pacote `armbian-firmware`.
+- **Sintoma:** o nó `bluetooth` do DT da base (`serial@5000400`, UART1 com RTS/CTS, `brcm,bcm43438-bt`) deixa o `hci_uart_bcm` adiado para sempre: `setup of GPIO device-wakeup failed: -517` (`deferred probe pending`). O Wi-Fi funciona.
+- **Causa (corrigida em 14/12/2026):** o nó aponta para GPIOs do R_PIO (`PL4/PL5/PL6`), e o driver `sun50i-h616-r-pinctrl` só registra `PL0/PL1` (qualquer pedido de GPIO ali devolve `-EPROBE_DEFER`). Mas o problema não era só o kernel: **os pinos do DT da base estão errados para esta placa**. O DT do **Android original** da caixa (nós `bt`, `btlpm`, `wlan`, lido por ADB em `/sys/firmware/devicetree/base/soc@03000000/`) usa o PIO principal, banco **PG**:
+
+  | Função | Android | Pino |
+  |---|---|---|
+  | `bt_rst_n` (BT_REG_ON) | `bt` | **PG19** |
+  | `bt_wake` (device-wake) | `btlpm` | **PG17** |
+  | `bt_hostwake` | `btlpm` | **PG16** |
+  | `wlan_regon` | `wlan` | PG18 (é o `gpio-210` que o Armbian já usa no Wi-Fi: confere) |
+  | `wlan_hostwake` | `wlan` | PG15 |
+
+  O Android ainda diz `persist.vendor.bluetooth_port = /dev/ttyS1` (UART1), `module_info = broadcom:ap6330`.
+- **Overlay:** `overlay/sun50i-h616-tanix-tx6s-bt.dtso` (`compatible = "brcm,bcm4330-bt"`, `shutdown-gpios = <&pio 6 19 0>`, `device-wakeup-gpios = <&pio 6 17 0>`, `host-wakeup-gpios = <&pio 6 16 0>`). **Escrito a partir do DT do Android, ainda não testado em hardware**; use como ponto de partida e conte se funcionou. Firmware: `/lib/firmware/brcm/BCM4330B1.hcd` (já vem no `armbian-firmware`).
+- **Tentativas que não funcionaram** (para não repetir): desativar o filho `bluetooth`, ligar PL4 por `/dev/mem` e usar `btattach -P bcm`: o `hci0` aparece, mas o chip não responde (`command 0xfc18 tx timeout`), porque PL4 não é o pino do chip e as escritas no R_PIO nem pegam.
 
 ## Visor frontal (relógio de LED): funciona
 
