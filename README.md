@@ -50,7 +50,7 @@ Estão explicadas em [docs/descoberta.md](docs/descoberta.md). Resumo:
 
 - **Relógio no visor frontal** (FD650, funciona): `scripts/visor/instalar-visor.sh` (DKMS + systemd). Ver [docs/bluetooth-e-visor.md](docs/bluetooth-e-visor.md).
 - **MAC de fábrica do cabo** (o da etiqueta/Android): está cru no eMMC; `scripts/mac-original/` o lê de forma opcional e silenciosa. Ver [docs/descoberta.md](docs/descoberta.md).
-- **Bluetooth**: overlay novo `overlay/sun50i-h616-tanix-tx6s-bt.dtso`, **ainda não testado**.
+- **Bluetooth** (funciona): overlay `overlay/sun50i-h616-tanix-tx6s-bt.dtso`, testado em 14/12/2026 (hci0 sobe, firmware `BCM4330B1.hcd`, varredura ok). Ver [docs/bluetooth-e-visor.md](docs/bluetooth-e-visor.md).
 - **Portas USB**: todas USB 2.0 (o H616 não tem USB 3), mesmo a azul. Ver [docs/identificar-sua-variante.md](docs/identificar-sua-variante.md).
 
 ## Contribuir de volta
