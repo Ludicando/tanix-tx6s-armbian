@@ -1,10 +1,18 @@
-# Tanix TX6s: cabo de rede (Ethernet) no Armbian
+# Tanix TX6s no Armbian: cabo de rede, Bluetooth e relógio no visor
 
-A TV box **Tanix TX6s** (Allwinner H616, 4 GB) roda o Armbian pelo cartão microSD, mas na imagem oficial **o cabo de rede não sobe** em parte das placas. Este repositório tem o **overlay de árvore de dispositivos** que conserta isso, o passo a passo para gravar e configurar e o que descobrimos pelo caminho.
+A TV box **Tanix TX6s** (Allwinner H616, 4 GB) roda o Armbian pelo cartão microSD, mas na imagem oficial **três coisas não funcionam** em parte das placas. Este repositório tem a correção de cada uma, o passo a passo e o que descobrimos pelo caminho:
 
-> Testado em 14/12/2026 (overlay em formato de fragmentos do Armbian, validado na própria caixa): Armbian 26.11.3 (Debian 13 "trixie", kernel 6.18.65), TX6s com PMIC **AXP305**, 4 GB de RAM, Android 10 de fábrica. Resultado: `end0` com `Link is Up - 100Mbps/Full` e IPv4 por DHCP. O Wi-Fi (Broadcom/AMPAK) já funcionava.
+| # | Problema na imagem oficial | Correção | Estado |
+|---|---|---|---|
+| 1 | **O cabo de rede não sobe** (`end0` sem PHY) | overlay `overlay/sun50i-h616-tanix-tx6s-ac200-eth.dtso` | funciona; enviado ao Armbian (PR aprovado) |
+| 2 | **Bluetooth morto** (`hci0` nem aparece) | overlay `overlay/sun50i-h616-tanix-tx6s-bt.dtso` | funciona (testado em 14/12/2026) |
+| 3 | **Visor frontal apagado** (sem relógio) | `scripts/visor/instalar-visor.sh` (driver OpenVFD por DKMS) | funciona (testado em 14/12/2026) |
 
-## O sintoma
+> Testado em 14/12/2026 (overlay em formato de fragmentos do Armbian, validado na própria caixa): Armbian 26.11 (Debian 13 "trixie", kernel 6.18.65 e depois 6.18.67; Bluetooth e visor só no 6.18.67), TX6s com PMIC **AXP305**, 4 GB de RAM, Android 10 de fábrica. Resultado: `end0` com `Link is Up - 100Mbps/Full` e IPv4 por DHCP. O Wi-Fi (Broadcom/AMPAK) já funcionava.
+
+## 1. Cabo de rede (Ethernet)
+
+### O sintoma
 
 Com a imagem oficial `tanix-tx6s` (Debian 13 minimal) o sistema inicia, o Wi-Fi funciona, mas:
 
@@ -15,11 +23,11 @@ $ ip link set end0 up
 Invalid argument
 ```
 
-## A causa
+### A causa
 
 O DT oficial descreve um PHY RMII externo comum no endereço MDIO 1. Nessa placa o PHY é o **AC200** (chip auxiliar que o Android chama de `ac200`, em I2C3 `0x10`), que age como PHY externo mas é controlado por I2C e precisa de um **clock de 24 MHz** gerado pelo PWM. Sem declarar isso, o kernel não acha o PHY (ou o acha sem clock).
 
-## Como usar
+### Como usar
 
 1. **Descubra se a sua placa é essa** ([docs/identificar-sua-variante.md](docs/identificar-sua-variante.md)): no Android, `ac200` no I2C3 e PMIC `axp806`.
 2. **Baixe a imagem** oficial: <https://www.armbian.com/boards/tanix-tx6s> (use a `Trixie_current_minimal` da placa `tanix-tx6s`; a variante `tanix-tx6s-axp313` é para outro PMIC).
@@ -37,7 +45,7 @@ sudo reboot
 
 Para desfazer: tire `tx6s-ac200` de `user_overlays=` em `/boot/armbianEnv.txt` (há cópia em `/boot/armbianEnv.txt.antes-ac200`).
 
-## Pegadinhas (para quem for mexer no DT)
+### Pegadinhas (para quem for mexer no DT)
 
 Estão explicadas em [docs/descoberta.md](docs/descoberta.md). Resumo:
 
@@ -46,16 +54,60 @@ Estão explicadas em [docs/descoberta.md](docs/descoberta.md). Resumo:
 - O PHY **já existe** na base (`rmii_phy`, `ethernet-phy@1`): desligar esse nó desliga o PHY novo.
 - **O clock tem de ser 24 MHz**: período do PWM ≤ 334 ns → fonte de 100 MHz (PHY responde `0x3100` em tudo e fica sem link); > 334 ns → 24 MHz. Por isso `pwm-clock` de 500 ns / 2 MHz + `fixed-factor-clock` ×12.
 
-## Extras desta placa (opcionais)
+## 2. Bluetooth (AMPAK AP6330 = Broadcom BCM4330)
 
-- **Relógio no visor frontal** (FD650, funciona): `scripts/visor/instalar-visor.sh` (DKMS + systemd). Ver [docs/bluetooth-e-visor.md](docs/bluetooth-e-visor.md).
+### O sintoma
+
+O Wi-Fi funciona, mas o Bluetooth não: `hciconfig` não mostra nada e o `dmesg` fica em `setup of GPIO device-wakeup failed: -517` (`deferred probe pending`).
+
+### A causa
+
+O DT oficial copia para o nó `bluetooth` (UART1, `serial@5000400`) pinos genéricos do **R_PIO** (`PL4/PL5/PL6`). Nesta placa eles não são os do chip, e o driver `sun50i-h616-r-pinctrl` só registra `PL0`/`PL1`, daí o `-517` eterno. Os pinos de verdade estão no DT do Android da própria caixa, no banco **PG** do PIO principal: `BT_REG_ON` = `PG19`, `device-wake` = `PG17`, `host-wake` = `PG16`. Mesmo com os pinos certos faltavam **duas coisas**, descobertas por tentativa:
+
+- **Sem `max-speed`.** Com `max-speed = <1500000>` o reset passa e a troca de velocidade (`0xfc18`) expira (`Failed to set baudrate`). Sem a linha, o driver fica em 115200 e o chip carrega o firmware `brcm/BCM4330B1.hcd`.
+- **Endereço próprio.** O BCM4330 vem com o endereço genérico `43:30:b1:00:00:00`, que o kernel trata como inválido: o `hci0` fica `DOWN RAW` e o `bluetoothctl` não o enxerga. É preciso `local-bd-address` no overlay.
+
+### Como usar
+
+1. Abra `overlay/sun50i-h616-tanix-tx6s-bt.dtso` e **troque o `local-bd-address`** por um endereço seu (bytes em ordem invertida: `AA:BB:CC:DD:EE:FF` vira `[FF EE DD CC BB AA]`; sugestão: o MAC do Wi-Fi + 1).
+2. Na caixa, como root:
+
+```
+dtc -@ -I dts -O dtb -o /boot/overlay-user/tx6s-bt.dtbo overlay/sun50i-h616-tanix-tx6s-bt.dtso
+sed -i 's/^user_overlays=\(.*\)/user_overlays=\1 tx6s-bt/' /boot/armbianEnv.txt    # ou crie a linha user_overlays=tx6s-bt
+reboot
+```
+
+3. Confira: `hciconfig` mostra `UP RUNNING` e `bluetoothctl scan on` lista dispositivos. Se a primeira tentativa logo depois de ligar expirar (`0x0c03 tx timeout`), o driver tenta de novo e o chip responde.
+
+Para desfazer: tire `tx6s-bt` de `user_overlays=`. Detalhes e o caminho das descobertas em [docs/bluetooth-e-visor.md](docs/bluetooth-e-visor.md).
+
+## 3. Relógio no visor frontal (controlador FD650)
+
+### O sintoma
+
+O visor de LED da frente fica **apagado** com o Armbian (no Android ele mostra a hora).
+
+### A causa
+
+O DT já descreve o visor (nó `openvfd`: clock em `PI11`, dado em `PI12`, tipo `5D_7S_T95` com controlador **FD650**), mas o Armbian **não traz o módulo de kernel `openvfd`** que o usa.
+
+### Como usar
+
+Na caixa, como root: `sudo ./scripts/visor/instalar-visor.sh`. Ele compila o <https://github.com/arthur-liberman/linux_openvfd> (commit `922550d`) por **DKMS** e cria o serviço `openvfd.service`; o visor passa a mostrar `HH:MM`. Pré-requisito: os headers (`linux-headers-current-sunxi64`) precisam ter a mesma versão do kernel instalado; se o `apt` só oferecer headers mais novos, atualize o kernel junto.
+
+- **Segurança:** é módulo de kernel de terceiros. O código foi lido (só GPIO/I2C/LED/misc; sem rede, arquivos nem execução de comandos), mas revise você também.
+- Opções do serviço (em `ExecStart=` do `openvfd.service`): `--carousel` (relógio, data e temperatura), `-12h`, `-co` (ordem dos dígitos).
+- Para desfazer: `systemctl disable --now openvfd` e `dkms remove openvfd/1.4.7 --all`.
+
+## Outros achados (opcionais)
+
 - **MAC de fábrica do cabo** (o da etiqueta/Android): está cru no eMMC; `scripts/mac-original/` o lê de forma opcional e silenciosa. Ver [docs/descoberta.md](docs/descoberta.md).
-- **Bluetooth** (funciona): overlay `overlay/sun50i-h616-tanix-tx6s-bt.dtso`, testado em 14/12/2026 (hci0 sobe, firmware `BCM4330B1.hcd`, varredura ok). Ver [docs/bluetooth-e-visor.md](docs/bluetooth-e-visor.md).
 - **Portas USB**: todas USB 2.0 (o H616 não tem USB 3), mesmo a azul. Ver [docs/identificar-sua-variante.md](docs/identificar-sua-variante.md).
 
 ## Contribuir de volta
 
-O overlay do cabo já foi enviado ao **Armbian**: PR <https://github.com/armbian/build/pull/11869> (aprovado por um mantenedor; `sunxi-6.18` e `sunxi-7.3`). Notas em [upstream/PR-armbian.md](upstream/PR-armbian.md).
+O overlay do cabo já foi enviado ao **Armbian** (o Bluetooth e o visor ficam só aqui por enquanto): PR <https://github.com/armbian/build/pull/11869> (aprovado por um mantenedor; `sunxi-6.18` e `sunxi-7.3`). Notas em [upstream/PR-armbian.md](upstream/PR-armbian.md).
 
 ## Licença
 
