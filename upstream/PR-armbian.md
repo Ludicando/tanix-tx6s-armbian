@@ -1,3 +1,5 @@
+> **Status (14/12/2026): PR aberto em <https://github.com/armbian/build/pull/11869>** (só `sunxi-6.18`, o único kernel testado; `sunxi-7.3` fica para depois de testar).
+
 # Contribuir para o Armbian
 
 Onde a mudança entra: <https://github.com/armbian/build>.
