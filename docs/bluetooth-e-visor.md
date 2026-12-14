@@ -1,4 +1,4 @@
-# Bluetooth e visor frontal (estado: NÃO funcionam; achados)
+# Bluetooth e visor frontal (visor: FUNCIONA; Bluetooth: não)
 
 Testado em 14/12/2026 na mesma TX6s (Armbian 26.11.6, kernel 6.18.67). Se você conseguir fazer algum dos dois funcionar, abra um PR.
 
@@ -10,16 +10,10 @@ Testado em 14/12/2026 na mesma TX6s (Armbian 26.11.6, kernel 6.18.67). Se você 
 - Caminhos possíveis: (1) corrigir o `pinctrl-sun50i-h616-r.c` para declarar PL2..PL12 (e depois conferir no Android quais pinos o BT usa de verdade: o DT da base é genérico, `bcm43438` não é o chip desta placa); (2) descobrir se o R_PIO é protegido para escrita não segura nesse SoC.
 - Firmware: `/lib/firmware/brcm/BCM4330B1.hcd` já vem no pacote `armbian-firmware`.
 
-## Visor frontal (relógio de LED)
+## Visor frontal (relógio de LED): funciona
 
-- O DT já traz o nó `openvfd` (`compatible = "open,vfd"`): clock em PI11, dado em PI12 (ambos no `pinctrl@300b000`, flags dreno aberto), `openvfd_display_type = <0x03000001>` = tipo `5D_7S_T95` (`0x01`) com controlador **FD650** (`0x03`), `openvfd_chars` e `openvfd_dot_bits` já preenchidos.
-- O Armbian **não traz o módulo `openvfd`**. Dá para compilar o do projeto <https://github.com/arthur-liberman/linux_openvfd> na própria caixa:
-
-```
-apt install linux-headers-current-sunxi64 build-essential   # a versão dos headers tem de casar com o kernel (atualize o kernel junto)
-git clone https://github.com/arthur-liberman/linux_openvfd && cd linux_openvfd/driver
-make -C /lib/modules/$(uname -r)/build M=$PWD modules       # o Makefile do projeto assume cross-compile; use este comando
-cd .. && make OpenVFDService
-```
-
-  Compilou sem erro no 6.18.67. **Não foi carregado/testado** (carregar módulo de terceiros exige a sua decisão). Para usar: `insmod driver/openvfd.ko` e depois `./OpenVFDService --carousel` (relógio/data/temperatura). Módulo fora da árvore precisa ser recompilado a cada kernel novo (use DKMS).
+- O DT já traz o nó `openvfd` (`compatible = "open,vfd"`): clock em PI11, dado em PI12 (ambos no `pinctrl@300b000`, flags dreno aberto), `openvfd_display_type = <0x03000001>` = tipo `5D_7S_T95` (`0x01`) com controlador **FD650** (`0x03`), `openvfd_chars` e `openvfd_dot_bits` já preenchidos. O DT da imagem oficial não precisa de overlay para isso.
+- O Armbian **não traz o módulo `openvfd`**: use `scripts/visor/instalar-visor.sh` (compila o <https://github.com/arthur-liberman/linux_openvfd> por DKMS e cria o serviço `openvfd.service`). Confirmado em 14/12/2026 no kernel 6.18.67: o visor mostra `HH:MM` (hora do sistema) e continua após reinício e atualização de kernel.
+- O `Makefile` do projeto assume cross-compile; o `dkms.conf` do script chama o kbuild direto. Os headers (`linux-headers-current-sunxi64`) têm de ter a mesma versão do kernel instalado: se o `apt` só oferecer headers mais novos, atualize o kernel junto.
+- Segurança: é módulo de kernel de terceiros. O código foi lido antes (só GPIO/I2C/LED/misc; sem rede, arquivos ou execução de comandos; bugs menores só alcançáveis por root). Revise você também.
+- Opções do serviço: `--carousel` (relógio, data e temperatura), `-12h`, `-co` (ordem dos dígitos). Ajuste em `ExecStart=` do `openvfd.service`.

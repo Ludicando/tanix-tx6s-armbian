@@ -1,0 +1,12 @@
+[Unit]
+Description=Relógio no visor frontal da TX6s (OpenVFD, FD650)
+After=systemd-modules-load.service time-sync.target
+
+[Service]
+ExecStartPre=-/sbin/modprobe openvfd
+ExecStart=/usr/local/bin/OpenVFDService
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
