@@ -1,0 +1,36 @@
+#!/bin/sh
+# Define o endereço público do Bluetooth do BCM4330 (AP6330) da TX6s.
+# O chip vem com 43:30:b1:00:00:00, que o kernel trata como inválido (hci0 fica "DOWN RAW").
+# O endereço sai do MAC do Wi-Fi da própria caixa, com o bit "administrado localmente" ligado
+# (segundo bit do primeiro octeto) e o bit de unicast zerado. Assim não cai na faixa de nenhum
+# fabricante e continua único por caixa e estável entre boots. Nenhum valor vai no overlay.
+# Roda no boot pelo tx6s-bt-endereco.service.
+set -u
+
+# espera o adaptador Bluetooth e a interface Wi-Fi aparecerem
+for _ in $(seq 1 30); do
+	[ -e /sys/class/bluetooth/hci0 ] && [ -r /sys/class/net/wlan0/address ] && break
+	sleep 1
+done
+
+wifi=$(tr -d ':' < /sys/class/net/wlan0/address)
+first=$(printf '%s' "$wifi" | cut -c1-2)
+resto=$(printf '%s' "$wifi" | cut -c3-12)
+primeiro=$(printf '%02X' $(( (0x$first | 0x02) & 0xFE )))
+bt=$(printf '%s%s' "$primeiro" "$resto" | sed 's/../&:/g; s/:$//')
+
+# no boot o adaptador demora a aceitar comandos: tenta várias vezes
+# (o "btmgmt info" não lista o hci0 enquanto ele está RAW, então não serve de espera)
+ok=0
+for _ in $(seq 1 10); do
+	timeout 15 /usr/bin/btmgmt --index 0 public-addr "$bt" >/dev/null 2>&1 && { ok=1; break; }
+	sleep 3
+done
+[ "$ok" = 1 ] || { echo "tx6s-bt-endereco: falhou ao definir $bt" >&2; exit 1; }
+
+# o endereço só aparece depois que o adaptador é ligado
+timeout 15 /usr/bin/btmgmt --index 0 power on >/dev/null 2>&1
+sleep 2
+hciconfig hci0 2>/dev/null | grep -q "BD Address: $bt" || { echo "tx6s-bt-endereco: hci0 não ficou com $bt" >&2; exit 1; }
+
+echo "tx6s-bt-endereco: endereço público definido como $bt"
