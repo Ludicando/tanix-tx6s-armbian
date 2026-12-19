@@ -33,7 +33,7 @@ O DT oficial descreve um PHY RMII externo comum no endereço MDIO 1. Nessa placa
 2. **Baixe a imagem** oficial: <https://www.armbian.com/boards/tanix-tx6s> (use a `Trixie_current_minimal` da placa `tanix-tx6s`; a variante `tanix-tx6s-axp313` é para outro PMIC).
 3. **Grave o cartão** (`dd`, balenaEtcher, ou [scripts/gravar-cartao-sem-root.py](scripts/gravar-cartao-sem-root.py) se não tiver sudo).
 4. Ligue a caixa **com o cartão no slot, sem apertar o botão de reset** (o reset dentro do conector AV abre o recovery do Android e ignora o cartão). Se a sua não iniciar pelo cartão, veja [docs/diagnostico.md](docs/diagnostico.md).
-5. Acesse pelo Wi-Fi (configure no primeiro login) e instale o overlay:
+5. Acesse pelo Wi-Fi (configure no primeiro login) e instale os overlays (cabo e Bluetooth; só o cabo: passe `overlay/sun50i-h616-tanix-tx6s-ac200-eth.dtso` como argumento):
 
 ```
 git clone <este repositório> && cd tanix-tx6s-armbian
@@ -43,7 +43,7 @@ sudo reboot
 
 6. Confira: `ip -br link show end0`, `dmesg | grep -iE 'ac200|end0'` (deve aparecer `Link is Up - 100Mbps/Full`).
 
-Para desfazer: tire `tx6s-ac200` de `user_overlays=` em `/boot/armbianEnv.txt` (há cópia em `/boot/armbianEnv.txt.antes-ac200`).
+Para desfazer: tire `tx6s-ac200` de `user_overlays=` em `/boot/armbianEnv.txt` (há cópia em `/boot/armbianEnv.txt.antes-overlays`).
 
 ### Pegadinhas (para quem for mexer no DT)
 
@@ -69,15 +69,8 @@ O DT oficial copia para o nó `bluetooth` (UART1, `serial@5000400`) pinos genér
 
 ### Como usar
 
-1. Abra `overlay/sun50i-h616-tanix-tx6s-bt.dtso` e **troque o `local-bd-address`** por um endereço seu (bytes em ordem invertida: `AA:BB:CC:DD:EE:FF` vira `[FF EE DD CC BB AA]`; sugestão: o MAC do Wi-Fi + 1).
-2. Na caixa, como root:
-
-```
-dtc -@ -I dts -O dtb -o /boot/overlay-user/tx6s-bt.dtbo overlay/sun50i-h616-tanix-tx6s-bt.dtso
-sed -i 's/^user_overlays=\(.*\)/user_overlays=\1 tx6s-bt/' /boot/armbianEnv.txt    # ou crie a linha user_overlays=tx6s-bt
-reboot
-```
-
+1. Na caixa, como root: `sudo ./scripts/instalar-overlay.sh` (instala os overlays do cabo e do Bluetooth e põe os dois em `user_overlays=`; para só o Bluetooth: `sudo ./scripts/instalar-overlay.sh overlay/sun50i-h616-tanix-tx6s-bt.dtso`).
+2. Endereço próprio, a cada boot: o serviço de [scripts/bt-endereco/](scripts/bt-endereco/LEIA-ME.md) (deriva do MAC do Wi-Fi de cada caixa; nada a editar). Depois, `reboot`.
 3. Confira: `hciconfig` mostra `UP RUNNING` e `bluetoothctl scan on` lista dispositivos. Se a primeira tentativa logo depois de ligar expirar (`0x0c03 tx timeout`), o driver tenta de novo e o chip responde.
 
 Para desfazer: tire `tx6s-bt` de `user_overlays=`. Detalhes e o caminho das descobertas em [docs/bluetooth-e-visor.md](docs/bluetooth-e-visor.md).
@@ -103,6 +96,7 @@ Na caixa, como root: `sudo ./scripts/visor/instalar-visor.sh`. Ele compila o <ht
 ## Outros achados (opcionais)
 
 - **Gravar no eMMC** (e tirar o cartão), com backup do Android antes: [docs/instalar-no-emmc.md](docs/instalar-no-emmc.md).
+- **Atualizar** o Armbian (kernel, DT, DKMS) sem perder cabo, Bluetooth e visor, e voltar atrás se o kernel novo não subir: [docs/atualizar.md](docs/atualizar.md).
 - **Android original** (mapa do eMMC, botão de reset, DRM/Widevine): [docs/android-original.md](docs/android-original.md).
 - **MAC de fábrica do cabo** (o da etiqueta/Android): está cru no eMMC; `scripts/mac-original/` o lê de forma opcional e silenciosa. Ver [docs/descoberta.md](docs/descoberta.md).
 - **Portas USB**: todas USB 2.0 (o H616 não tem USB 3), mesmo a azul. Ver [docs/identificar-sua-variante.md](docs/identificar-sua-variante.md).

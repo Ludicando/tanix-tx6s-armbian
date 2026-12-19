@@ -17,19 +17,27 @@ wifi=$(tr -d ':' < /sys/class/net/wlan0/address)
 first=$(printf '%s' "$wifi" | cut -c1-2)
 resto=$(printf '%s' "$wifi" | cut -c3-12)
 primeiro=$(printf '%02X' $(( (0x$first | 0x02) & 0xFE )))
-bt=$(printf '%s%s' "$primeiro" "$resto" | sed 's/../&:/g; s/:$//')
+bt=$(printf '%s%s' "$primeiro" "$resto" | sed 's/../&:/g; s/:$//' | tr 'a-f' 'A-F')
+
+# O btmgmt (bluez 5.82) fica preso para sempre quando a entrada é /dev/null, como no systemd:
+# sem terminal, ao ler o fim da entrada ele não sai nem conclui o comando (testado em 19/12/2026).
+# Uma FIFO aberta para leitura e escrita nunca chega ao fim, e aí ele conclui e sai normalmente.
+fifo_dir=$(mktemp -d)
+mkfifo "$fifo_dir/entrada"
+exec 3<>"$fifo_dir/entrada"
+rm -r "$fifo_dir"
 
 # no boot o adaptador demora a aceitar comandos: tenta várias vezes
 # (o "btmgmt info" não lista o hci0 enquanto ele está RAW, então não serve de espera)
 ok=0
 for _ in $(seq 1 10); do
-	timeout 15 /usr/bin/btmgmt --index 0 public-addr "$bt" >/dev/null 2>&1 && { ok=1; break; }
+	timeout 15 /usr/bin/btmgmt --index 0 public-addr "$bt" <&3 >/dev/null 2>&1 && { ok=1; break; }
 	sleep 3
 done
 [ "$ok" = 1 ] || { echo "tx6s-bt-endereco: falhou ao definir $bt" >&2; exit 1; }
 
 # o endereço só aparece depois que o adaptador é ligado
-timeout 15 /usr/bin/btmgmt --index 0 power on >/dev/null 2>&1
+timeout 15 /usr/bin/btmgmt --index 0 power on <&3 >/dev/null 2>&1
 sleep 2
 hciconfig hci0 2>/dev/null | grep -q "BD Address: $bt" || { echo "tx6s-bt-endereco: hci0 não ficou com $bt" >&2; exit 1; }
 

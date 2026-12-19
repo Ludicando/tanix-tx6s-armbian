@@ -3,8 +3,9 @@
  * Tanix TX6s (H616, AP6330 = Broadcom BCM4330): Bluetooth na UART1.
  * TESTADO em 14/12/2026 (Armbian 26.11, kernel 6.18.67): hci0 sobe, carrega brcm/BCM4330B1.hcd e varre dispositivos.
  * Duas pegadinhas: (1) NÃO ponha max-speed (a troca de baud 0xfc18 expira e o chip fica sem resposta);
- * (2) o chip não tem endereço próprio: sem local-bd-address o hci0 fica "DOWN RAW". Troque o valor abaixo por um seu
- *     (ordem invertida: AA:BB:CC:DD:EE:FF vira [FF EE DD CC BB AA]); sugestão: o MAC do Wi-Fi + 1.
+ * (2) o chip não tem endereço próprio (vem com 43:30:b1:00:00:00) e o hci0 fica "DOWN RAW". O endereço é dado no
+ *     boot pelo serviço scripts/bt-endereco/ (a partir do MAC do Wi-Fi de cada caixa), sem valor fixo aqui.
+ *     Quem preferir pôr no DT: local-bd-address = [FF EE DD CC BB AA]; (ordem invertida de AA:BB:CC:DD:EE:FF).
  *
  * O nó "bluetooth" do DT da base copia pinos genéricos do R_PIO (PL4/PL5/PL6), que nesta placa não são
  * os do chip (e o driver r-pinctrl do kernel só registra PL0/PL1, então o hci_uart_bcm ficava adiado com -517).
@@ -26,7 +27,6 @@
 			shutdown-gpios = <&pio 6 19 0>;		/* PG19 */
 			device-wakeup-gpios = <&pio 6 17 0>;	/* PG17 */
 			host-wakeup-gpios = <&pio 6 16 0>;	/* PG16 */
-			local-bd-address = [01 00 00 d0 76 e0];	/* EXEMPLO: troque (E0:76:D0:00:00:01) */
 		};
 	};
 };
