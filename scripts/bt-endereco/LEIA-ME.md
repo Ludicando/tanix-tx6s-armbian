@@ -4,13 +4,8 @@ O BCM4330 da TX6s vem com o endereço genérico `43:30:b1:00:00:00`. O kernel tr
 `hci0` fica `DOWN RAW`. Em vez de escrever o endereço no overlay (que faria cada pessoa editar o DTS),
 este serviço o define no boot pelo `btmgmt`, a partir do MAC do Wi-Fi da própria caixa com o bit "administrado localmente" ligado (E0 vira E2). Assim o endereço não cai na faixa do fabricante e continua único por caixa.
 
-Instalação (na caixa, como root):
-
-    install -m 755 tx6s-bt-endereco /usr/local/sbin/
-    install -m 644 tx6s-bt-endereco.service /etc/systemd/system/
-    systemctl daemon-reload
-    systemctl enable --now tx6s-bt-endereco.service
-    btmgmt --index 0 info | head -3      # addr deve ser o do Wi-Fi com E0 trocado por E2
+Instalação (na caixa, como root): `sudo ./instalar.sh` (também funciona num chroot, ao montar uma imagem).
+Confira com `hciconfig hci0`: `UP RUNNING` e o endereço do Wi-Fi com E0 trocado por E2.
 
 Pegadinhas:
 - Não é preciso `local-bd-address` no overlay. Se houver, ele vence e o serviço só repete o valor.
